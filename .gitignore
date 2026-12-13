@@ -4,7 +4,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-src/main/resources/environment.properties
+config/environment.properties
 
 ### STS ###
 .apt_generated
