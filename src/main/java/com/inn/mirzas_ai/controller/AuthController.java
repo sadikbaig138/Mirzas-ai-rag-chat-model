@@ -1,9 +1,6 @@
 package com.inn.mirzas_ai.controller;
 
-import com.inn.mirzas_ai.dto.AuthResponse;
-import com.inn.mirzas_ai.dto.LoginAuthDTO;
-import com.inn.mirzas_ai.dto.OtpNotificationDTO;
-import com.inn.mirzas_ai.dto.UserDTO;
+import com.inn.mirzas_ai.dto.*;
 import com.inn.mirzas_ai.service.AuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,12 +26,12 @@ public class AuthController {
     }
 
     @PostMapping("/sendOtp")
-    public ResponseEntity<String> sendOtp(@RequestBody UserDTO user){
+    public ResponseEntity<RegisterAndLoginResponseDTO> sendOtp(@RequestBody UserDTO user){
         return this.authService.sendOtp(user);
     }
 
     @PostMapping("verifyOtp")
-    public ResponseEntity<String> verifyOtp(@RequestBody OtpNotificationDTO otp) throws Exception {
+    public ResponseEntity<RegisterAndLoginResponseDTO> verifyOtp(@RequestBody OtpNotificationDTO otp) throws Exception {
         return this.authService.verifyOtp(otp);
     }
 }

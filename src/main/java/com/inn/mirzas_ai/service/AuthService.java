@@ -2,6 +2,7 @@ package com.inn.mirzas_ai.service;
 
 import com.inn.mirzas_ai.dto.AuthResponse;
 import com.inn.mirzas_ai.dto.OtpNotificationDTO;
+import com.inn.mirzas_ai.dto.RegisterAndLoginResponseDTO;
 import com.inn.mirzas_ai.dto.UserDTO;
 import com.inn.mirzas_ai.model.OTPValidationModel;
 import com.inn.mirzas_ai.model.UserInfo;
@@ -67,46 +68,55 @@ public class AuthService {
     }
 
 
-    public ResponseEntity<String> sendOtp(UserDTO userDTO){
-        if(this.userRepository.findByEmailAndIsVerified(userDTO.email(),true).isPresent()) {
-            throw new IllegalArgumentException("Email already exists");
+    public ResponseEntity<RegisterAndLoginResponseDTO> sendOtp(UserDTO userDTO){
+        try {
+            if (this.userRepository.findByEmailAndIsVerified(userDTO.email(), true).isPresent()) {
+                throw new Exception("Email already exists");
+            }
+            UserInfo user = createUserInfos(userDTO);
+            String otp = generateOtp();
+            OTPValidationModel otpObj = new OTPValidationModel();
+            otpObj.setUserId(user.getId());
+            otpObj.setOtpType("userCreation");
+            otpObj.setHashCode(otp);
+            otpObj.setVerified(false);
+            otpObj.setExpiresAt(LocalDateTime.now().plusMinutes(3));
+            this.otpRepo.save(otpObj);
+            OtpNotificationDTO otpDto = new OtpNotificationDTO(otpObj.getId().toString(), user.getId(), user.getName(), user.getEmail(), otp, null, "userCreation");
+            notificationProducerService.sendOtpToUser(otpDto);
+            return ResponseEntity.ok(new RegisterAndLoginResponseDTO("OTP Sent Successfully!",true));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new RegisterAndLoginResponseDTO(e.getMessage(),false));
         }
-        UserInfo user=createUserInfos(userDTO);
-        String otp=generateOtp();
-        OTPValidationModel otpObj=new OTPValidationModel();
-        otpObj.setUserId(user.getId());
-        otpObj.setOtpType("userCreation");
-        otpObj.setHashCode(otp);
-        otpObj.setVerified(false);
-        otpObj.setExpiresAt(LocalDateTime.now().plusMinutes(3));
-        this.otpRepo.save(otpObj);
-        OtpNotificationDTO otpDto=new OtpNotificationDTO(otpObj.getId().toString(),user.getId(),user.getName(),user.getEmail(),otp,null,"userCreation");
-        notificationProducerService.sendOtpToUser(otpDto);
-        return ResponseEntity.ok("Success");
     }
 
-    public ResponseEntity<String> verifyOtp(OtpNotificationDTO otp) throws Exception{
-        UserInfo user=this.userRepository.findByEmailAndIsVerified(otp.email(),false).get();
-        OTPValidationModel otpObj =this.otpRepo.findFirstByUserIdOrderByIdDesc(user.getId())
-                .orElseThrow(()-> new RuntimeException("Otp Not Found"));
+    public ResponseEntity<RegisterAndLoginResponseDTO> verifyOtp(OtpNotificationDTO otp) throws Exception{
+        try {
+            UserInfo user = this.userRepository.findByEmailAndIsVerified(otp.email(), false).get();
+            OTPValidationModel otpObj = this.otpRepo.findFirstByUserIdOrderByIdDesc(user.getId())
+                    .orElseThrow(() -> new RuntimeException("Otp Not Found"));
 
-        if(otpObj.isVerified()){
-            throw new Exception("OTP already Used");
+            if (otpObj.isVerified()) {
+                throw new Exception("OTP already Used");
+            }
+
+            if (LocalDateTime.now().isAfter(otpObj.getExpiresAt())) {
+                throw new Exception("OTP is expired");
+            }
+
+            if (!otpObj.getHashCode().equals(otp.passCode())) {
+                throw new Exception("Invalid OTP");
+            }
+            otpObj.setVerified(true);
+            this.otpRepo.save(otpObj);
+            user.setVerified(true);
+            this.userRepository.save(user);
+
+            RegisterAndLoginResponseDTO dto = new RegisterAndLoginResponseDTO("Welcome to Mirza's family.....",true);
+            return ResponseEntity.ok(dto);
+        } catch (Exception e) {
+            return ResponseEntity.ok(new RegisterAndLoginResponseDTO(e.getMessage(),false));
         }
-
-        if(LocalDateTime.now().isAfter(otpObj.getExpiresAt())){
-            throw new Exception("OTP is expired");
-        }
-
-        if(!otpObj.getHashCode().equals(otp.passCode())){
-            throw new Exception("Invalid OTP");
-        }
-        otpObj.setVerified(true);
-        this.otpRepo.save(otpObj);
-        user.setVerified(true);
-        this.userRepository.save(user);
-
-        return ResponseEntity.ok("Welcome to Mirza's family.....");
     }
 
     public String generateOtp(){

@@ -30,7 +30,7 @@ public class ChatService {
                 .build();
         this.conversationRepository=repository;
     }
-    public Flux<String> chatWithAI(String content, UUID userid,Long conversationId){
+    public String chatWithAI(String content, UUID userid,Long conversationId){
         logger.info("chatWithAi {}",userid);
         if(conversationId==null) {
             Conversations conversations = new Conversations();
@@ -45,8 +45,7 @@ public class ChatService {
                 .system(SystemPromptConfig.DEFAULT_SYSTEM_PROMPT)
                 .user(content)
                 .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID,finalConversationId))
-                .stream()
-                .content();
+                .call().content();
     }
 
     public List<Conversations> getAllTheChat(UUID userId){

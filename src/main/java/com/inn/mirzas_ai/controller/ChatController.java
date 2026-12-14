@@ -25,7 +25,7 @@ public class ChatController {
     }
 
     @PostMapping("/promptWithChat")
-    public Flux<String> chatWithAI(@RequestBody ChatWithUserDTO chatWithUserDTO){
+    public String chatWithAI(@RequestBody ChatWithUserDTO chatWithUserDTO){
         return this.chatService.chatWithAI(chatWithUserDTO.content(),chatWithUserDTO.userId(),chatWithUserDTO.conversationId());
     }
 
