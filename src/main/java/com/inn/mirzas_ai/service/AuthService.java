@@ -41,6 +41,9 @@ public class AuthService {
 
     public AuthResponse createUserInfo(UserDTO userDTO){
         try{
+            if (this.userRepository.findByEmailAndIsVerified(userDTO.email(), true).isPresent()) {
+                throw new Exception("Email already exists");
+            }
             System.out.println("inside method create");
                 UserInfo user = new UserInfo();
                 user.setEmail(userDTO.email());
@@ -48,12 +51,13 @@ public class AuthService {
                 user.setPassword(encoder.encode(userDTO.password()));
                 user.setCreatedAt(LocalDateTime.now());
                 user.setRole(UserRole.USER);
+                user.setVerified(true);
                 user.setProvider("Local");
                 user=this.userRepository.save(user);
                 String token= jwtService.generateToken(user.getId(),user.getEmail());
-                return new AuthResponse(token,user.getName(),user.getEmail(),user.getId());
+                return new AuthResponse("User created successfully",token,user.getName(),user.getEmail(),user.getId());
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            return new AuthResponse(e.getMessage(),null,null,null,null);
         }
     }
 
@@ -64,7 +68,7 @@ public class AuthService {
 
         UserInfo user=userRepository.findByEmailAndIsVerified(email,true).orElseThrow(()-> new IllegalArgumentException("Invalid login details"));
         String token= jwtService.generateToken(user.getId(),user.getEmail());
-        return new AuthResponse(token,user.getName(),user.getEmail(),user.getId());
+        return new AuthResponse("Login successfully",token,user.getName(),user.getEmail(),user.getId());
     }
 
 
