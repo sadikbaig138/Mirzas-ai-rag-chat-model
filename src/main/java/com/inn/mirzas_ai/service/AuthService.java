@@ -55,9 +55,9 @@ public class AuthService {
                 user.setProvider("Local");
                 user=this.userRepository.save(user);
                 String token= jwtService.generateToken(user.getId(),user.getEmail());
-                return new AuthResponse("User created successfully",token,user.getName(),user.getEmail(),user.getId());
+                return new AuthResponse("User created successfully",true,token,user.getName(),user.getEmail(),user.getId());
         } catch (Exception e) {
-            return new AuthResponse(e.getMessage(),null,null,null,null);
+            return new AuthResponse(e.getMessage(),false,null,null,null,null);
         }
     }
 
@@ -68,7 +68,7 @@ public class AuthService {
 
         UserInfo user=userRepository.findByEmailAndIsVerified(email,true).orElseThrow(()-> new IllegalArgumentException("Invalid login details"));
         String token= jwtService.generateToken(user.getId(),user.getEmail());
-        return new AuthResponse("Login successfully",token,user.getName(),user.getEmail(),user.getId());
+        return new AuthResponse("Login successfully",true,token,user.getName(),user.getEmail(),user.getId());
     }
 
 
